@@ -22,6 +22,7 @@ import {
   roundM3,
   rowAdjustment,
   unitPriceForTypedRow,
+  unitPriceFromRow,
 } from './product.util';
 
 describe('nextCategory', () => {
@@ -195,6 +196,18 @@ describe('effectiveUnitPrice', () => {
     expect(
       effectiveUnitPrice(30, { unit_id: Unit_id.BUC, thickness: 2.5 }, Category.B, true),
     ).toBe(30);
+  });
+});
+
+describe('unitPriceFromRow', () => {
+  const thinBoard = { unit_id: Unit_id.M3, thickness: 2.5 };
+
+  it('applies the same discounts as effectiveUnitPrice', () => {
+    expect(unitPriceFromRow({ price: 1300 }, thinBoard, Category.B, true)).toBe(1150);
+  });
+
+  it('is 0 without a price row, even where discounts would apply', () => {
+    expect(unitPriceFromRow(undefined, thinBoard, Category.B, true)).toBe(0);
   });
 });
 

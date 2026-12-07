@@ -152,6 +152,20 @@ export function effectiveUnitPrice(
 }
 
 /**
+ * The charged unit price from a price row (`effectiveUnitPrice`); 0 when the
+ * product has no row in that grade, so no discount turns a missing price
+ * into a negative one.
+ */
+export function unitPriceFromRow(
+  row: Pick<Price2, 'price'> | undefined,
+  product: Pick<Product, 'unit_id' | 'thickness'>,
+  category: Category,
+  isTva: boolean,
+): number {
+  return row ? effectiveUnitPrice(row.price, product, category, isTva) : 0;
+}
+
+/**
  * Computes the effective display unit price for a price row in the offer overview panel.
  *
  * The −50 B board discount is applied ONLY for product-specific rows (product_id set)
