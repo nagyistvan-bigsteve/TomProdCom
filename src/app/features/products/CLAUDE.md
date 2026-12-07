@@ -10,7 +10,7 @@ Used on the `/products` page and embedded inside the offer creation flow (`/offe
 
 ### `selected-product/` — single cart line-item builder
 
-Shows one product selected for an offer line item. Its price uses `effectiveUnitPrice()` (B board discount, then TVA for a selected `tva=true` client), the same list price the cart uses. Manual adjustments from the offer overview's price panel are applied later, in the overview (`rowAdjustment()` in the cart list). Lets the user enter quantity, choose the quantity input mode for M2 products (BRUT / NET / BUC / PAC), and set the quality category (A / AB / B / T). Below it: total / available stock of the grade the item will deduct from (`stockCategoryFor`; e.g. "(A)" for T), red when available is negative. No extra "T is taken from A" text (removed on request; the grade label says it).
+Shows one product selected for an offer line item. Its price uses `unitPriceFromRow()` → `effectiveUnitPrice()` (B board discount, then TVA for a selected `tva=true` client), the same list price the cart uses. Picking a product resets `selectedPrice`; a product without price rows shows no price and cannot be added (`SNACKBAR.PRODUCT.NO_PRICE`). Manual adjustments from the offer overview's price panel are applied later, in the overview (`rowAdjustment()` in the cart list). Lets the user enter quantity, choose the quantity input mode for M2 products (BRUT / NET / BUC / PAC), and set the quality category (A / AB / B / T). Below it: total / available stock of the grade the item will deduct from (`stockCategoryFor`; e.g. "(A)" for T), red when available is negative. No extra "T is taken from A" text (removed on request; the grade label says it).
 
 **Add button:** full-width `mat-flat-button` with `add_shopping_cart` icon, app-red background (`rgb(134, 2, 2)`). Styled via `--mdc-filled-button-container-color` / `--mdc-filled-button-label-text-color` CSS custom properties in the component SCSS (no `!important`).
 
@@ -93,7 +93,7 @@ The page calls `fetchStocks()` when it opens, because there is no realtime subsc
 ## services/
 
 - `products.service.ts` — Supabase queries for the `products` table.
-- `prices.service.ts` — Supabase queries for the **`prices_new`** table (not `prices`). The price matrix is keyed by `unit_id + size_id + category_id`, or by `product_id + unit_id + category_id` for product-specific overrides. There is no PF/PJ column in this table.
+- `prices.service.ts` — Supabase queries for the **`prices_new`** table (not `prices`). The price matrix is keyed by `unit_id + size_id + category_id`, or by `product_id + unit_id + category_id` for product-specific overrides. There is no PF/PJ column in this table. The database refuses duplicates (one row per product + grade, one general row per unit + size + grade), general rows without a size, and own rows of another unit than the product (`20261126090000_prices_constraints.sql`).
 - `stocks.service.ts` — Supabase queries for the `stocks` table (one row per product and grade A / B / AB; rows are created by the `products_stock_rows` database trigger, never by the app). There is **no real-time subscription**. Stock is loaded:
   - when a user signs in;
   - when the products page or the create-offer page opens;

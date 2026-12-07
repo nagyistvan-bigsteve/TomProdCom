@@ -411,6 +411,7 @@
       "STOCK": "Stoc: ",
       "OUT_OF_STOCK": "Produsul nu mai e pe stoc!",
       "QUANTITY_REQUIRED": "Introdu o cantitate mai mare de 0!",
+      "NO_PRICE": "Acest produs nu are preț. Un administrator trebuie să-l seteze în Setări.",
       "LIMITED_STOCK": "Stock limitat \n Stock rămas: ",
       "SUCCESS": {
         "ADD": "Produs adăugat cu succes!",

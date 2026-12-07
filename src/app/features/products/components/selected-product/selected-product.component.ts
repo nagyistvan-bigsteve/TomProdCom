@@ -26,7 +26,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ENTER_ANIMATION } from '@core/models/animations';
 import { CommonModule } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { effectiveUnitPrice, m2BrutQuantity, ProductUtil } from '@shared/utils/product.util';
+import { m2BrutQuantity, ProductUtil, unitPriceFromRow } from '@shared/utils/product.util';
 import { ProductStore } from '@features/products/store/product.store';
 import { ClientStore } from '@features/clients/store/client.store';
 import { availableStock, stockCategoryFor } from '@shared/utils/stock.util';
@@ -87,6 +87,9 @@ export class SelectedProductComponent implements OnChanges {
     this.selectedCategory = Category.A;
     this.quantity = '';
     this.hasFocused = false;
+    // A product without prices must not keep the previous product's price
+    this.selectedPrice = undefined;
+    this.calculatedPrice = 0;
     if (this.selectedProduct) {
       this.productStore.setSelectedProduct(this.selectedProduct.id);
       this.quantity = '1';
@@ -100,8 +103,8 @@ export class SelectedProductComponent implements OnChanges {
         this.selectedPrice = prices.find(
           (p) => p.category_id === this.selectedCategory,
         );
-        this.calculatePrice();
       }
+      this.calculatePrice();
       this.checkStock(this.selectedProduct);
     }
   }
@@ -111,12 +114,18 @@ export class SelectedProductComponent implements OnChanges {
       if (this.selectedProduct) {
         const quantity =
           this.selectedProduct.unit_id === Unit_id.M2 ? this.totalPiecesNeeded : +this.quantity;
-        if (!(quantity > 0)) {
+        // SPEC §10.1: a product without a price row cannot be sold
+        const refusal = !this.selectedPrice
+          ? 'SNACKBAR.PRODUCT.NO_PRICE'
+          : !(quantity > 0)
+            ? 'SNACKBAR.PRODUCT.QUANTITY_REQUIRED'
+            : null;
+        if (refusal) {
           this.translateService
-            .get(['SNACKBAR.PRODUCT.QUANTITY_REQUIRED', 'SNACKBAR.BUTTONS.CLOSE'])
+            .get([refusal, 'SNACKBAR.BUTTONS.CLOSE'])
             .subscribe((translations) => {
               this.snackBar.open(
-                translations['SNACKBAR.PRODUCT.QUANTITY_REQUIRED'],
+                translations[refusal],
                 translations['SNACKBAR.BUTTONS.CLOSE'],
                 { duration: 4500, panelClass: 'danger-snackbar' },
               );
@@ -259,8 +268,8 @@ export class SelectedProductComponent implements OnChanges {
   private calculatePrice(): void {
     // Same unit price as the cart list (B board discount, then TVA), so the
     // line shows its real price from the moment it is added (SPEC 10.3)
-    const adjustedUnitPrice = effectiveUnitPrice(
-      this.selectedPrice?.price!,
+    const adjustedUnitPrice = unitPriceFromRow(
+      this.selectedPrice,
       this.selectedProduct!,
       this.selectedCategory,
       this.clientStore.client()?.tva ?? false,
