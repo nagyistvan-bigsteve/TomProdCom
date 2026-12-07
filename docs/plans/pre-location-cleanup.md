@@ -140,3 +140,8 @@ Fix real pricing and cart bugs. Reduce the price lookup and the volume math to o
     - The grade button skipped grades whose overview price was 0. It now checks the list price only.
     - `m2FromM3` showed ∞ without a thickness. It now returns 0.
   - **Kept on purpose, in SPEC §9:** when a hand-priced line and a list-priced line merge, the merged line stays hand-priced. Losing a negotiated price is worse than missing an automatic re-price. Revisit if the owner sees it differently.
+- **2026-11-26: Follow-up after the staging run** (branch `fix/prices-constraints`).
+  - **Bug:** a product without price rows took over the previous product's price on `/offer/create` (e.g. 1550 × 0.8 m² = 1240), and the overview then saved it at 0 RON. Picking a product now resets the price, and adding one without a price is refused (`SNACKBAR.PRODUCT.NO_PRICE`).
+  - **Constraints:** `20261126090000_prices_constraints.sql` (unique per product + grade and per unit + size + grade, general rows need a size, own rows have the product's unit). Deletes staging's unusable row 124.
+  - **Data:** `20261126090100_fix_swapped_dimensions.sql` swaps width/thickness back for production's `2.5x15x180`, `7.5x15x200`, `15x20x200`; `2.5x15x180` in B gets the −50 board discount like its siblings.
+  - **2026-12-07:** both migrations applied to staging and production. On staging, duplicates, a general row without a size and an own row of the wrong unit are refused; new grades and price changes still save (checked in a rolled-back transaction).

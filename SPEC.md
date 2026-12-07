@@ -1110,7 +1110,9 @@ Prices are stored in the `prices_new` table. Each row has `unit_id`, `category_i
 2. **If yes** → use the row that matches `product_id + category_id + unit_id` (product-specific price).
 3. **If no** → use the row that matches `size_id + category_id + unit_id` (category/size matrix price).
 
-If no matching price row exists the product is considered unpriceable and must be flagged to the admin.
+If no matching price row exists the product is considered unpriceable and must be flagged to the admin. On `/offer/create` such a product can be picked, but adding it to the cart is refused with a message that an admin must set its price (`SNACKBAR.PRODUCT.NO_PRICE`); it never takes over the price of the previously picked product.
+
+**Database rules** (`20261126090000_prices_constraints.sql`): at most one row per product and grade, and one general row per unit, size and grade (a second one is refused as a duplicate); a general row must have a size; a product's own row must have the product's unit when it is written. A later unit change of the product leaves its old rows, which the lookup ignores.
 
 A product that has its own rows never falls back to the matrix, not even for a grade it has no own row in. Only own rows of the product's unit count: rows left from a unit change are ignored and the matrix applies. The rule lives in one place: `priceRowsForProduct()` (all rows of a product) and `findBasePrice()` (its row in one grade) in `@shared/utils/product.util`; every lookup (product card, cart, order details, price panels) goes through them.
 
