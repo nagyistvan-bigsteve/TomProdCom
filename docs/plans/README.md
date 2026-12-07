@@ -5,7 +5,7 @@ Living plans for bigger features that take several sessions. They are written so
 | Plan | Branch | Status |
 |---|---|---|
 | [Cleanup before multi-location](pre-location-cleanup.md) | `refactor/pre-location` | Steps 1–3 done — waiting for staging test and merge to develop |
-| [Multi-location (TOM ProdCom Instal)](multi-location.md) | `feature/instal-location` | Phase 0 done (mockup), Phase 1 next |
+| [Multi-store (second depot, own stock)](multi-location.md) | `feature/instal-location` | Re-planned 2026-12-07, on hold until the owner confirms |
 | [Action history (audit log)](action-history.md) | `feature/action-history` (not created yet) | Planned |
 
 ## How to keep a plan up to date
