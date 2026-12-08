@@ -11,13 +11,13 @@
 ## Edge Functions
 | Function | What | `verify_jwt` |
 |---|---|---|
-| `anaf-cui` | Proxy to ANAF's public VAT-payer register for the client form's CUI lookup (SPEC.md §6.2). ANAF sends no CORS headers, so the browser cannot call it directly. Only signed-in, approved users (checked through RLS on `profiles`). | `true` |
+| `anaf-cui` | Proxy to ANAF's public VAT-payer register for the client form's CUI lookup (SPEC.md §6.2). ANAF sends no CORS headers, so the browser cannot call it directly. Only signed-in, approved users: it reads the caller's own `profiles.approved` and requires `true` (a row alone proves nothing: "Users can read their own profile" shows it to unapproved users too). | `true` |
 
 - Deploy with the Supabase MCP `deploy_edge_function`, or the CLI: `supabase functions deploy anaf-cui --project-ref <ref>`. Deploy to **staging** first, then to **production** before the app code that calls it goes live.
 - No secrets to set: the function reads only the default `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEYS` (falls back to the legacy `SUPABASE_ANON_KEY`).
 - ANAF changes the API version from time to time (now v9). When lookups start failing, check the function logs and ANAF's `doc_WS_V*.txt`, then update `ANAF_URL`.
 - ANAF answers **HTTP 404** (with the normal body, CUI in `notFound`) when it knows none of the CUIs asked for; the function treats that as "not found", any other non-200 as unavailable.
-- Deployed on staging 2026-12-08 (v3). Production: not yet.
+- Deployed 2026-12-08 with the same code on both: staging v4, production v1. Production has only the legacy anon key (no publishable key yet); the function falls back to it.
 
 ## Rebuilding the database
 To rebuild on a new, empty Supabase project:

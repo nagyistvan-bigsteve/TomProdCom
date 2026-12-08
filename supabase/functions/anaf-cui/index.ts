@@ -110,15 +110,15 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
   if (userError || !userData.user) return json({ error: 'unauthorized' }, 401);
 
-  // RLS on profiles shows a row only to an approved caller
-  // ("Approved users can read approved profiles"), so no row = not approved.
+  // Check the flag itself: "Users can read their own profile" lets every
+  // signed-in user see their own row, so a row alone does not mean approved.
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id')
+    .select('approved')
     .eq('id', userData.user.id)
     .maybeSingle();
   if (profileError) return json({ error: 'unavailable' }, 500);
-  if (!profile) return json({ error: 'forbidden' }, 403);
+  if (profile?.approved !== true) return json({ error: 'forbidden' }, 403);
 
   const body = await req.json().catch(() => null);
   const cui = parseCui(body?.cui);
