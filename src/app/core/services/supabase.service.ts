@@ -23,7 +23,7 @@ export class SupabaseService {
   constructor() {
     this.supabase = createClient(
       environment.supabaseUrl,
-      environment.supabaseAnonKey,
+      environment.supabasePublishableKey,
       { global: { fetch: this.reportingFetch } },
     );
   }
