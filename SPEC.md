@@ -383,9 +383,10 @@ A customer is either `PF` (persoană fizică — individual) or `PJ` (persoană 
 
 For a PJ client that is not marked foreign, a search button next to the CUI field looks the company up in ANAF's public register (VAT-payer web service, through the `anaf-cui` Edge Function; ANAF cannot be called from the browser). The button is enabled only for a CUI with a valid check digit.
 
-- Fills **only empty fields**: `name` from the company name, `address` from ANAF's fiscal address. Typed values are never overwritten.
-- If ANAF reports the company as a **VAT payer**, the `tva` box is ticked as a suggestion; it stays editable and takes effect only when the user saves. The box is never unticked by the lookup.
-- Phone numbers are not filled (ANAF's format often fails the phone check).
+- Pressing the button means "take ANAF's data": it **replaces** `name` (company name), `address` (ANAF's fiscal address) and the **first phone** with ANAF's values, also when the form already has data. A field ANAF has no value for keeps what the form has.
+- The `tva` box follows ANAF's VAT registration (ticked for a VAT payer, unticked otherwise).
+- Everything stays editable; nothing is saved until the user saves.
+- The phone is used only when ANAF has one that passes the phone check, after cleanup (first of several numbers; "/" and "." inside the number removed). ANAF's phone is often empty.
 - A company that ANAF marks **inactive** is still filled in, with a warning.
 - Not found, or ANAF unavailable (timeout 8 s), shows a message; the form stays usable and the data can be typed by hand. Saving never depends on the lookup.
 - Only signed-in, approved users can use the lookup. Not offered for PF (no public register for a CNP).

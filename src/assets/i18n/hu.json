@@ -161,7 +161,7 @@
     "TVA": "TVA Fizető",
     "ANAF_LOOKUP": "Cégadatok lekérése az ANAF-tól",
     "ANAF_FILLED": "Adatok kitöltve az ANAF alapján: {{name}}",
-    "ANAF_NOTHING_TO_FILL": "A mezők már ki vannak töltve (ANAF: {{name}})",
+    "ANAF_NOTHING_TO_FILL": "Az adatok már naprakészek (ANAF: {{name}})",
     "ANAF_NOT_FOUND": "A CUI nem található az ANAF-nál",
     "ANAF_INACTIVE": "Figyelem: {{name}} inaktív az ANAF-nál",
     "ANAF_UNAVAILABLE": "Az ANAF most nem válaszol. Töltsd ki kézzel az adatokat."

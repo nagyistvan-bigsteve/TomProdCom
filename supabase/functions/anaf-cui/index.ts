@@ -25,6 +25,8 @@ export interface AnafCompany {
   cui: string;
   name: string;
   address: string;
+  /** As ANAF stores it; often empty. The app checks and cleans it. */
+  phone: string;
   regCom: string;
   vatPayer: boolean;
   inactive: boolean;
@@ -86,6 +88,7 @@ function toCompany(entry: any): AnafCompany {
     cui: String(general.cui ?? ''),
     name: text(general.denumire),
     address: text(general.adresa) || officeAddress(entry?.adresa_sediu_social),
+    phone: text(general.telefon),
     regCom: text(general.nrRegCom),
     vatPayer: entry?.inregistrare_scop_Tva?.scpTVA === true,
     inactive: entry?.stare_inactiv?.statusInactivi === true,

@@ -11,6 +11,7 @@ const company: AnafCompany = {
   cui: '14399840',
   name: 'DANTE INTERNATIONAL SA',
   address: 'MUNICIPIUL BUCUREŞTI, SECTOR 2, STR. GARA HERĂSTRĂU, NR.6',
+  phone: '0264/123456',
   regCom: 'J2002000372404',
   vatPayer: true,
   inactive: false,
@@ -71,7 +72,7 @@ describe('AddClientComponent', () => {
     expect(anafButton().nativeElement.disabled).toBe(false);
   });
 
-  it('fills empty fields, ticks TVA and marks the form dirty', async () => {
+  it('fills the form, the first phone and TVA, and marks the form dirty', async () => {
     asCompany();
     component.clientForm.markAsPristine();
 
@@ -80,19 +81,32 @@ describe('AddClientComponent', () => {
     expect(lookup).toHaveBeenCalledWith('RO14399840');
     expect(component.clientForm.controls.name.value).toBe(company.name);
     expect(component.clientForm.controls.address.value).toBe(company.address);
+    expect(component.phones.at(0).controls.phone.value).toBe('0264123456');
+    expect(component.phones.at(0).controls.phone.valid).toBe(true);
     expect(component.tva()).toBe(true);
     expect(component.clientForm.dirty).toBe(true);
     expect(notification.success).toHaveBeenCalledWith('ADD_CLIENT.ANAF_FILLED', { name: company.name });
   });
 
-  it('keeps what the user typed', async () => {
+  it('overwrites what the user typed with ANAF data', async () => {
     asCompany();
     component.clientForm.controls.name.setValue('Dante');
+    component.phones.at(0).controls.phone.setValue('0744111222');
 
     await component.lookupAnaf();
 
-    expect(component.clientForm.controls.name.value).toBe('Dante');
-    expect(component.clientForm.controls.address.value).toBe(company.address);
+    expect(component.clientForm.controls.name.value).toBe(company.name);
+    expect(component.phones.at(0).controls.phone.value).toBe('0264123456');
+  });
+
+  it('keeps the phone when ANAF has none', async () => {
+    lookup.mockResolvedValue({ found: true, company: { ...company, phone: '' } });
+    asCompany();
+    component.phones.at(0).controls.phone.setValue('0744111222');
+
+    await component.lookupAnaf();
+
+    expect(component.phones.at(0).controls.phone.value).toBe('0744111222');
   });
 
   it('warns about an inactive company', async () => {

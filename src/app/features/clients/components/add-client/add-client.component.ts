@@ -28,7 +28,7 @@ import { ClientStore } from '@features/clients/store/client.store';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AnafService } from '@features/clients/services/anaf.service';
-import { anafPrefill } from '@features/clients/utils/anaf.util';
+import { anafPrefill, CLIENT_PHONE_PATTERN } from '@features/clients/utils/anaf.util';
 import { NotificationService } from '@shared/utils/notification.service';
 
 interface PhoneFormGroup extends FormGroup<{
@@ -214,9 +214,7 @@ export class AddClientComponent {
         nonNullable: true,
         validators: [
           Validators.required,
-          Validators.pattern(
-            /^(?:\+|00)?\d{1,3}[\s\-]?\(?\d{1,4}\)?([\s\-]?\d{2,4}){2,4}$/,
-          ),
+          Validators.pattern(CLIENT_PHONE_PATTERN),
         ],
       }),
     }) as PhoneFormGroup;
@@ -279,8 +277,9 @@ export class AddClientComponent {
   }
 
   /**
-   * Fills empty fields from ANAF's register (SPEC.md §6.2). Optional: when ANAF
-   * is down the user keeps typing by hand; nothing typed is overwritten.
+   * Replaces name, address, first phone and TVA with ANAF's data (SPEC.md §6.2);
+   * fields ANAF has no value for are kept. Optional: when ANAF is down the user
+   * keeps typing by hand.
    */
   async lookupAnaf(): Promise<void> {
     if (!this.canLookupAnaf) return;
@@ -295,18 +294,25 @@ export class AddClientComponent {
       }
 
       const { company } = result;
-      const { tva, ...fields } = anafPrefill(
+      if (this.phones.length === 0) this.addPhoneField();
+      const firstPhone = this.phones.at(0).controls.phone;
+
+      const patch = anafPrefill(
         {
           name: this.clientForm.controls.name.value,
           address: this.clientForm.controls.address.value,
+          phone: firstPhone.value,
           tva: this.tva(),
         },
         company,
       );
 
-      this.clientForm.patchValue(fields);
-      if (tva !== undefined) this.tva.set(tva);
-      const changed = Object.keys(fields).length > 0 || tva !== undefined;
+      if (patch.name !== undefined) this.clientForm.controls.name.setValue(patch.name);
+      if (patch.address !== undefined) this.clientForm.controls.address.setValue(patch.address);
+      if (patch.phone !== undefined) firstPhone.setValue(patch.phone);
+      if (patch.tva !== undefined) this.tva.set(patch.tva);
+
+      const changed = Object.keys(patch).length > 0;
       if (changed) this.clientForm.markAsDirty();
 
       if (company.inactive) {

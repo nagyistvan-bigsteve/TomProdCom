@@ -16,7 +16,7 @@
 - Deploy with the Supabase MCP `deploy_edge_function`, or the CLI: `supabase functions deploy anaf-cui --project-ref <ref>`. Deploy to **staging** first, then to **production** before the app code that calls it goes live.
 - No secrets to set: the function reads only the default `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEYS` (falls back to the legacy `SUPABASE_ANON_KEY`).
 - ANAF changes the API version from time to time (now v9). When lookups start failing, check the function logs and ANAF's `doc_WS_V*.txt`, then update `ANAF_URL`.
-- Deployed on staging 2026-12-07 (v1). Production: not yet.
+- Deployed on staging 2026-12-08 (v2, adds `phone`). Production: not yet.
 
 ## Rebuilding the database
 To rebuild on a new, empty Supabase project:
