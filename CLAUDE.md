@@ -122,7 +122,7 @@ Translations at `src/assets/i18n/ro.json` (Romanian) and `hu.json` (Hungarian). 
 Multi-session features have living plans in `docs/plans/` (index: `docs/plans/README.md`). Before working on one, read its plan and continue with the first phase that is not done; at the end of a phase update its Status table and Log.
 
 - `docs/plans/pre-location-cleanup.md` — pricing/cart bug fixes and consolidation before multi-location (branch `refactor/pre-location`, do first)
-- `docs/plans/multi-location.md` — second location TOM ProdCom Instal with a location switch (branch `feature/instal-location`)
+- `docs/plans/multi-location.md` — second store with the same products, clients, prices and design but its own stock, orders, shipments and sortings (branch `feature/instal-location`); on hold until the owner confirms
 - `docs/plans/action-history.md` — admin-visible audit log of who did what (branch `feature/action-history`)
 
 ## Mandatory Rules
@@ -277,15 +277,17 @@ The global theme in `styles.scss` sets `mat.icon-overrides(color: white)` so all
 .field-icon          { color: rgba(0, 0, 0, 0.45); }   // form field prefix/suffix icons
 ```
 
-For a `mat-icon-button` on a white surface, override the icon via the button token instead of the icon class — this is cleaner because the button controls the icon's inherited color:
+For a `mat-icon-button` on a white surface (e.g. a `matSuffix` button in a form field), the button token alone is **not** enough: the global `icon-overrides(color: white)` colours `<mat-icon>` directly, which beats the colour it would inherit from the button. Set the token on the button **and** a colour class on the `<mat-icon>`; give the disabled state its own colour:
 
 ```scss
 .my-icon-btn {
   --mat-icon-button-icon-color: rgba(0, 0, 0, 0.45);
 }
+.my-icon { color: rgba(0, 0, 0, 0.45); }            // on <mat-icon class="my-icon">
+.my-icon-btn:disabled .my-icon { color: rgba(0, 0, 0, 0.26); }
 ```
 
-See `auth/components/login/login.component.scss` (`.visibility-btn`) for a live example of the icon-button pattern.
+Live examples: `auth/components/login/` (`.visibility-btn` + `.field-icon`), `clients/components/add-client/` (`.anaf-btn` + `.anaf-icon`).
 
 ### Dark-green `mat-flat-button` (brand submit button)
 
@@ -323,6 +325,7 @@ See `auth/components/login/login.component.scss` for the live example.
 - **Supabase errors:** supabase-js resolves with `{ data, error }` and never rejects. Services must not turn a failed query into an empty result — unwrap with `unwrapResult()` from `@core/services/supabase-result.util` (Observables) or check `error` and return `false`/`null` (Promises). The caller ends its loading state and keeps user input (cart, form) on failure.
 - **Error toasts are central:** `SupabaseService` reports every failed data request (`apiFailures$`), and `AppComponent` shows one translated toast for it via `apiErrorKey()` in `@core/services/api-error.util` (no permission, duplicate, still in use, no connection, otherwise load/save error). Do not add generic "load failed / save failed" toasts at call sites — they would replace the more specific central message. A call site may still show a domain-specific message (e.g. duplicate client code); guard a general one with `hasSpecificApiMessage(error)` so it does not replace a more precise central message. A new error category needs a key under `SNACKBAR.API` in both `ro.json` and `hu.json`.
 - **Writes that touch more than one row or table** (order + items [+ the offer it replaces], client + phones, role + `admin_users`, deny user = profile + `auth.users` via `deny_user`, shipment validate + stock, sorting + stock, hand stock edit + audit row via `set_stock`) are Postgres functions called with `.rpc(...)`, so they succeed or fail as a whole. `stocks`, `shipments`, `shipment_items`, `stock_sortings` and `stock_adjustments` are read-only through the API (`stocks` changes only through `security definer` functions: booking triggers via `private.adjust_stock`, `set_stock`, the shipment and sorting RPCs): their RPCs are `security definer` and check `private.is_approved()` themselves (see `20261123180000_graded_stock_hardening.sql`); follow that pattern when a table must only change through its functions. Rollbacks undo in reverse migration order; each graded-stock rollback refuses to run while a later migration is still in place. Their SQL lives in `supabase/migrations/` and must be applied to both the staging and the production project before the app code that calls them is deployed. Migration files are named `YYYYMMDDHHMMSS_name.sql` (UTC; when applied through the Supabase MCP, use the version it records), so their order is the filename order. Emergency undo scripts live in `supabase/rollbacks/`, never in `migrations/`. The base tables predate the migrations: `supabase/schema/baseline.sql` + all migrations rebuild an empty database (see `supabase/README.md`, which also lists the known staging/production differences). Before and after changing an order, stock or user function, run the staging check scripts in `supabase/tests/` (they roll back; every line must say `ok`). Pin `search_path = public` in new functions — the existing `order_items` triggers use unqualified table names.
+- **Edge Functions** live in `supabase/functions/` (list and deploy steps in `supabase/README.md`). Use one only when the browser cannot do the call itself (e.g. `anaf-cui`: ANAF sends no CORS headers). A function must check the caller like RLS does (signed in and approved) and must be deployed to staging and production before the app code that calls it. Its calls do not go through `apiFailures$`, so the call site shows its own message.
 - **RLS:** no table is readable or writable without a signed-in, approved user (`private.is_approved()`); admin-only operations check `private.is_admin()`. See `SPEC.md` §24 "Policy model". When only one column of a row is restricted (e.g. `orders.deleted_at`: orders admin-only, offers anyone), guard it with a `before update of <column>` trigger like `private.guard_order_deletion` — an UPDATE policy cannot tell which columns change. Scheduled database work (the nightly purge of deleted orders) runs through pg_cron, never as a side effect of opening a page. A new table needs explicit policies using these helpers — never `using (true)`. Root stores that load data on init must do it in an `effect` on `useAuthStore().id()` / `approved()` (see `ProductStore`), not unconditionally, or they stay empty after a sign-in.
 - `withBusy()` counts calls in flight (`setBusy()` / `setIdle()` must be paired); `isBusy()` stays true until every overlapping call has finished.
 - `SPEC.md` in the repo root is the authoritative business requirements document — consult it for domain rules (pricing logic, stock semantics, approval flow, etc.)

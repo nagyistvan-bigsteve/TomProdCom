@@ -22,10 +22,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { ENTER_ANIMATION } from '@core/models/animations';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { cuiValidator, normalizeCui } from '@core/guards/cuiValidator';
+import { cuiValidator, isValidCui, normalizeCui } from '@core/guards/cuiValidator';
 import { uniqueClientCodeValidator } from '@features/clients/validators/unique-client-code.validator';
 import { ClientStore } from '@features/clients/store/client.store';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AnafService } from '@features/clients/services/anaf.service';
+import { anafPrefill, CLIENT_PHONE_PATTERN } from '@features/clients/utils/anaf.util';
+import { NotificationService } from '@shared/utils/notification.service';
 
 interface PhoneFormGroup extends FormGroup<{
   phone: FormControl<string>;
@@ -49,6 +53,7 @@ interface PhoneFormGroup extends FormGroup<{
     MatSelectModule,
     TranslateModule,
     MatCheckboxModule,
+    MatTooltipModule,
     FormsModule,
   ],
   templateUrl: './add-client.component.html',
@@ -64,6 +69,8 @@ export class AddClientComponent {
   readonly clientStore = inject(ClientStore);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anafService = inject(AnafService);
+  private readonly notification = inject(NotificationService);
 
   private phoneIdCounter = 0;
 
@@ -94,6 +101,7 @@ export class AddClientComponent {
 
   isForeignClient = signal(false);
   tva = signal(false);
+  anafBusy = signal(false);
 
   clientTypes = Object.values(ClientType).filter(
     (value) => typeof value === 'number',
@@ -206,9 +214,7 @@ export class AddClientComponent {
         nonNullable: true,
         validators: [
           Validators.required,
-          Validators.pattern(
-            /^(?:\+|00)?\d{1,3}[\s\-]?\(?\d{1,4}\)?([\s\-]?\d{2,4}){2,4}$/,
-          ),
+          Validators.pattern(CLIENT_PHONE_PATTERN),
         ],
       }),
     }) as PhoneFormGroup;
@@ -256,6 +262,77 @@ export class AddClientComponent {
 
     // Add one empty phone field
     this.addPhoneField();
+  }
+
+  /** The ANAF lookup is offered for Romanian companies only (no public register for a CNP). */
+  get showAnafLookup(): boolean {
+    return (
+      this.clientForm.controls.type.value === ClientType.PJ &&
+      !this.isForeignClient()
+    );
+  }
+
+  get canLookupAnaf(): boolean {
+    return !this.anafBusy() && isValidCui(this.clientForm.controls.code.value ?? '');
+  }
+
+  /**
+   * Replaces name, address, first phone and TVA with ANAF's data (SPEC.md §6.2);
+   * a field ANAF has no value for is cleared. Optional: when ANAF is down the
+   * form is left as it is and the user keeps typing by hand.
+   */
+  async lookupAnaf(): Promise<void> {
+    if (!this.canLookupAnaf) return;
+
+    this.anafBusy.set(true);
+    try {
+      const result = await this.anafService.lookup(this.clientForm.controls.code.value);
+
+      if (!result?.found) {
+        this.notification.error('ADD_CLIENT.ANAF_NOT_FOUND');
+        return;
+      }
+
+      const { company } = result;
+      if (this.phones.length === 0) this.addPhoneField();
+      const firstPhone = this.phones.at(0).controls.phone;
+
+      const patch = anafPrefill(
+        {
+          name: this.clientForm.controls.name.value,
+          address: this.clientForm.controls.address.value,
+          phone: firstPhone.value,
+          tva: this.tva(),
+        },
+        company,
+      );
+
+      const apply = (control: FormControl<string>, value: string | undefined) => {
+        if (value === undefined) return;
+        control.setValue(value);
+        // A field ANAF left empty shows its "required" error right away
+        if (!value) control.markAsTouched();
+      };
+      apply(this.clientForm.controls.name, patch.name);
+      apply(this.clientForm.controls.address, patch.address);
+      apply(firstPhone, patch.phone);
+      if (patch.tva !== undefined) this.tva.set(patch.tva);
+
+      const changed = Object.keys(patch).length > 0;
+      if (changed) this.clientForm.markAsDirty();
+
+      if (company.inactive) {
+        this.notification.error('ADD_CLIENT.ANAF_INACTIVE', { name: company.name });
+      } else if (changed) {
+        this.notification.success('ADD_CLIENT.ANAF_FILLED', { name: company.name });
+      } else {
+        this.notification.info('ADD_CLIENT.ANAF_NOTHING_TO_FILL', { name: company.name });
+      }
+    } catch {
+      this.notification.error('ADD_CLIENT.ANAF_UNAVAILABLE');
+    } finally {
+      this.anafBusy.set(false);
+    }
   }
 
   toOfferOverview(): void {

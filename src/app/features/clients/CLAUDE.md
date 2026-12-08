@@ -19,6 +19,11 @@ Used both as a standalone page section and as an embedded form in the offer work
 - When `clientStore.isClientSelected()` is true on init, the form pre-fills with the selected client's data (edit mode).
 - `addOrUpdateClient()`: if no client is selected → calls `clientStore.addClient()` which inserts the client AND auto-selects it; otherwise calls `clientStore.updateClient()`.
 - TVA checkbox: only enabled/visible for PJ clients. Its value feeds into `client.tva`.
+- **ANAF lookup** (SPEC.md §6.2): a `matSuffix` search button on the `code` field, shown when `showAnafLookup` (PJ, not foreign), enabled when `canLookupAnaf` (valid CUI, not busy). `lookupAnaf()` calls `AnafService.lookup()` and applies `anafPrefill()` from `utils/anaf.util.ts` (sets name, address, first phone and TVA to exactly ANAF's values; clears a field ANAF has no value for). `CLIENT_PHONE_PATTERN` in the same file is the phone validator pattern. Failures show a toast and leave the form usable.
+
+## services/ — ANAF
+
+- `anaf.service.ts` — `lookup(cui)` invokes the `anaf-cui` Edge Function (`supabase/functions/anaf-cui/`). Edge Function calls are not part of the central `apiFailures$` toasts (only `/rest/v1/` is), so the component shows its own message. Keep `AnafCompany` in `utils/anaf.util.ts` in sync with the function.
 
 ### `client-details/` — read-only client summary widget
 
