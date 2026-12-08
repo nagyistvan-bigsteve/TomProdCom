@@ -139,7 +139,8 @@ Deno.serve(async (req) => {
     return json({ error: 'unavailable' }, 502);
   }
 
-  if (!anaf.ok) {
+  // ANAF answers 404 (with the usual body, `notFound` filled) when it knows none of the CUIs
+  if (!anaf.ok && anaf.status !== 404) {
     console.error('ANAF answered', anaf.status);
     return json({ error: 'unavailable' }, 502);
   }
