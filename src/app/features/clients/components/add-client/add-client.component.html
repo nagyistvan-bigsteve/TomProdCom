@@ -120,6 +120,25 @@
         formControlName="code"
       />
 
+      @if (showAnafLookup) {
+        <button
+          matSuffix
+          mat-icon-button
+          type="button"
+          class="anaf-btn"
+          (click)="lookupAnaf()"
+          [disabled]="!canLookupAnaf"
+          [matTooltip]="'ADD_CLIENT.ANAF_LOOKUP' | translate"
+          [attr.aria-label]="'ADD_CLIENT.ANAF_LOOKUP' | translate"
+        >
+          @if (anafBusy()) {
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          } @else {
+            <mat-icon class="anaf-icon">travel_explore</mat-icon>
+          }
+        </button>
+      }
+
       @if (clientForm.get("code")?.hasError("duplicateCode")) {
         <mat-error>
           {{ "ADD_CLIENT.ALREADY_EXISTING" | translate }}

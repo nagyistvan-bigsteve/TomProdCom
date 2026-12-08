@@ -379,6 +379,17 @@ A customer is either `PF` (persoană fizică — individual) or `PJ` (persoană 
 | `tva`           | boolean        | Reverse-charge VAT flag (see below)      |
 | `client_phones` | array          | One or more phone numbers with labels    |
 
+### ANAF lookup (Romanian companies)
+
+For a PJ client that is not marked foreign, a search button next to the CUI field looks the company up in ANAF's public register (VAT-payer web service, through the `anaf-cui` Edge Function; ANAF cannot be called from the browser). The button is enabled only for a CUI with a valid check digit.
+
+- Fills **only empty fields**: `name` from the company name, `address` from ANAF's fiscal address. Typed values are never overwritten.
+- If ANAF reports the company as a **VAT payer**, the `tva` box is ticked as a suggestion; it stays editable and takes effect only when the user saves. The box is never unticked by the lookup.
+- Phone numbers are not filled (ANAF's format often fails the phone check).
+- A company that ANAF marks **inactive** is still filled in, with a warning.
+- Not found, or ANAF unavailable (timeout 8 s), shows a message; the form stays usable and the data can be typed by hand. Saving never depends on the lookup.
+- Only signed-in, approved users can use the lookup. Not offered for PF (no public register for a CNP).
+
 ### TVA (reverse-charge VAT)
 
 The `tva` field is only meaningful for PJ clients.

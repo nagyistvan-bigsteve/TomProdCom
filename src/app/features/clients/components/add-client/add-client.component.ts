@@ -22,10 +22,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { ENTER_ANIMATION } from '@core/models/animations';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { cuiValidator, normalizeCui } from '@core/guards/cuiValidator';
+import { cuiValidator, isValidCui, normalizeCui } from '@core/guards/cuiValidator';
 import { uniqueClientCodeValidator } from '@features/clients/validators/unique-client-code.validator';
 import { ClientStore } from '@features/clients/store/client.store';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AnafService } from '@features/clients/services/anaf.service';
+import { anafPrefill } from '@features/clients/utils/anaf.util';
+import { NotificationService } from '@shared/utils/notification.service';
 
 interface PhoneFormGroup extends FormGroup<{
   phone: FormControl<string>;
@@ -49,6 +53,7 @@ interface PhoneFormGroup extends FormGroup<{
     MatSelectModule,
     TranslateModule,
     MatCheckboxModule,
+    MatTooltipModule,
     FormsModule,
   ],
   templateUrl: './add-client.component.html',
@@ -64,6 +69,8 @@ export class AddClientComponent {
   readonly clientStore = inject(ClientStore);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anafService = inject(AnafService);
+  private readonly notification = inject(NotificationService);
 
   private phoneIdCounter = 0;
 
@@ -94,6 +101,7 @@ export class AddClientComponent {
 
   isForeignClient = signal(false);
   tva = signal(false);
+  anafBusy = signal(false);
 
   clientTypes = Object.values(ClientType).filter(
     (value) => typeof value === 'number',
@@ -256,6 +264,63 @@ export class AddClientComponent {
 
     // Add one empty phone field
     this.addPhoneField();
+  }
+
+  /** The ANAF lookup is offered for Romanian companies only (no public register for a CNP). */
+  get showAnafLookup(): boolean {
+    return (
+      this.clientForm.controls.type.value === ClientType.PJ &&
+      !this.isForeignClient()
+    );
+  }
+
+  get canLookupAnaf(): boolean {
+    return !this.anafBusy() && isValidCui(this.clientForm.controls.code.value ?? '');
+  }
+
+  /**
+   * Fills empty fields from ANAF's register (SPEC.md §6.2). Optional: when ANAF
+   * is down the user keeps typing by hand; nothing typed is overwritten.
+   */
+  async lookupAnaf(): Promise<void> {
+    if (!this.canLookupAnaf) return;
+
+    this.anafBusy.set(true);
+    try {
+      const result = await this.anafService.lookup(this.clientForm.controls.code.value);
+
+      if (!result?.found) {
+        this.notification.error('ADD_CLIENT.ANAF_NOT_FOUND');
+        return;
+      }
+
+      const { company } = result;
+      const { tva, ...fields } = anafPrefill(
+        {
+          name: this.clientForm.controls.name.value,
+          address: this.clientForm.controls.address.value,
+          tva: this.tva(),
+        },
+        company,
+      );
+
+      this.clientForm.patchValue(fields);
+      if (tva !== undefined) this.tva.set(tva);
+      const changed = Object.keys(fields).length > 0 || tva !== undefined;
+      if (changed) this.clientForm.markAsDirty();
+
+      if (company.inactive) {
+        this.notification.error('ADD_CLIENT.ANAF_INACTIVE', { name: company.name });
+      } else if (changed) {
+        this.notification.success('ADD_CLIENT.ANAF_FILLED', { name: company.name });
+      } else {
+        this.notification.info('ADD_CLIENT.ANAF_NOTHING_TO_FILL', { name: company.name });
+      }
+    } catch {
+      this.notification.error('ADD_CLIENT.ANAF_UNAVAILABLE');
+    } finally {
+      this.anafBusy.set(false);
+    }
   }
 
   toOfferOverview(): void {

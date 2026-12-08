@@ -158,7 +158,13 @@
     "ADD_PHONE": "Adaugă număr de telefon",
     "REMOVE_PHONE": "Șterge numărul de telefon",
     "FOREIGN_CLIENT": "Client străin",
-    "TVA": "Plătitor TVA"
+    "TVA": "Plătitor TVA",
+    "ANAF_LOOKUP": "Caută datele firmei la ANAF",
+    "ANAF_FILLED": "Date completate din ANAF: {{name}}",
+    "ANAF_NOTHING_TO_FILL": "Câmpurile sunt deja completate (ANAF: {{name}})",
+    "ANAF_NOT_FOUND": "CUI-ul nu a fost găsit la ANAF",
+    "ANAF_INACTIVE": "Atenție: {{name}} este inactivă la ANAF",
+    "ANAF_UNAVAILABLE": "ANAF nu răspunde acum. Completați datele manual."
   },
   "CLIENT_DETAILS": {
     "TITLE": "Informații client",

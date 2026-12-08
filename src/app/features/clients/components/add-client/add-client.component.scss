@@ -66,6 +66,21 @@ mat-card {
   flex-shrink: 0;
 }
 
+// White card: the global theme paints every mat-icon white, so the icon
+// itself needs a colour class (the button token alone is not enough)
+.anaf-btn {
+  --mat-icon-button-icon-color: rgb(57, 72, 60);
+  color: rgb(57, 72, 60); // the spinner uses currentColor
+}
+
+.anaf-icon {
+  color: rgb(57, 72, 60);
+}
+
+.anaf-btn:disabled .anaf-icon {
+  color: rgba(0, 0, 0, 0.26);
+}
+
 .delete-icon {
   color: rgb(148, 7, 7);
 }
