@@ -17,7 +17,10 @@
 - No secrets to set: the function reads only the default `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEYS` (falls back to the legacy `SUPABASE_ANON_KEY`).
 - ANAF changes the API version from time to time (now v9). When lookups start failing, check the function logs and ANAF's `doc_WS_V*.txt`, then update `ANAF_URL`.
 - ANAF answers **HTTP 404** (with the normal body, CUI in `notFound`) when it knows none of the CUIs asked for; the function treats that as "not found", any other non-200 as unavailable.
-- Deployed 2026-12-08 with the same code on both: staging v4, production v1. Production has only the legacy anon key (no publishable key yet); the function falls back to it.
+- Deployed 2026-12-08 with the same code on both: staging v4, production v1. Both projects now have a `default` publishable key, which the function uses.
+
+## API keys
+The app uses each project's `default` publishable key (`sb_publishable_...`, in `src/environments/`), not the legacy `anon` key. Supabase ends the legacy `anon` / `service_role` keys at the end of 2026; once the anon key's "last used" stops moving, deactivate the legacy keys under **Settings → API Keys** (reversible). Nothing in the app or the database uses `service_role`.
 
 ## Rebuilding the database
 To rebuild on a new, empty Supabase project:
