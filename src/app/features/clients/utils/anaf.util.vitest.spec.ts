@@ -38,16 +38,16 @@ describe('anafPrefill', () => {
     expect(anafPrefill({ ...empty, tva: true }, { ...company, vatPayer: false }).tva).toBe(false);
   });
 
-  it('keeps a field ANAF has no value for', () => {
+  it('clears a field ANAF has no value for, so old data cannot pass for ANAF data', () => {
     const patch = anafPrefill(
       { name: 'Dante', address: 'Str. X 1', phone: '0744111222', tva: true },
       { ...company, name: '', address: '', phone: '' },
     );
-    expect(patch).toEqual({});
+    expect(patch).toEqual({ name: '', address: '', phone: '' });
   });
 
-  it('keeps the phone when ANAF\'s number does not pass the phone check', () => {
-    expect(anafPrefill({ ...empty, phone: '0744111222' }, { ...company, phone: 'nu are' })).not.toHaveProperty('phone');
+  it('clears the phone when ANAF\'s number does not pass the phone check', () => {
+    expect(anafPrefill({ ...empty, phone: '0744111222' }, { ...company, phone: 'nu are' }).phone).toBe('');
   });
 
   it('returns nothing when the form already matches ANAF', () => {

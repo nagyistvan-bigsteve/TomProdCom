@@ -44,22 +44,28 @@ export function anafPhone(raw: string): string {
 
 /**
  * What the ANAF lookup changes in the client form (SPEC.md §6.2). Pressing the
- * search button means "take ANAF's data": name, address and the first phone are
- * replaced by ANAF's values, and the TVA box follows ANAF's VAT registration.
- * A field ANAF has no value for keeps what the form has. The user can still
- * edit everything before saving. Returns only the fields that change.
+ * search button means "take ANAF's data": name, address and the first phone get
+ * exactly ANAF's values, and the TVA box follows ANAF's VAT registration.
+ * A field ANAF has no (usable) value for is **cleared**, so no older value can
+ * pass for ANAF data; the required-field check then shows what to type.
+ * Returns only the fields that change.
  */
 export function anafPrefill(
   current: AnafPrefillTarget,
   company: AnafCompany,
 ): Partial<AnafPrefillTarget> {
-  const patch: Partial<AnafPrefillTarget> = {};
-  const phone = anafPhone(company.phone);
+  const next: AnafPrefillTarget = {
+    name: company.name ?? '',
+    address: company.address ?? '',
+    phone: anafPhone(company.phone),
+    tva: company.vatPayer,
+  };
 
-  if (company.name && company.name !== current.name) patch.name = company.name;
-  if (company.address && company.address !== current.address) patch.address = company.address;
-  if (phone && phone !== current.phone) patch.phone = phone;
-  if (company.vatPayer !== current.tva) patch.tva = company.vatPayer;
+  const patch: Partial<AnafPrefillTarget> = {};
+  if (next.name !== current.name) patch.name = next.name;
+  if (next.address !== current.address) patch.address = next.address;
+  if (next.phone !== current.phone) patch.phone = next.phone;
+  if (next.tva !== current.tva) patch.tva = next.tva;
 
   return patch;
 }

@@ -99,14 +99,16 @@ describe('AddClientComponent', () => {
     expect(component.phones.at(0).controls.phone.value).toBe('0264123456');
   });
 
-  it('keeps the phone when ANAF has none', async () => {
+  it('clears the phone when ANAF has none, and the form asks for one', async () => {
     lookup.mockResolvedValue({ found: true, company: { ...company, phone: '' } });
     asCompany();
     component.phones.at(0).controls.phone.setValue('0744111222');
 
     await component.lookupAnaf();
 
-    expect(component.phones.at(0).controls.phone.value).toBe('0744111222');
+    expect(component.phones.at(0).controls.phone.value).toBe('');
+    expect(component.phones.at(0).controls.phone.hasError('required')).toBe(true);
+    expect(component.phones.at(0).controls.phone.touched).toBe(true);
   });
 
   it('warns about an inactive company', async () => {

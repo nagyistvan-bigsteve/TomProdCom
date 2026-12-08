@@ -278,8 +278,8 @@ export class AddClientComponent {
 
   /**
    * Replaces name, address, first phone and TVA with ANAF's data (SPEC.md §6.2);
-   * fields ANAF has no value for are kept. Optional: when ANAF is down the user
-   * keeps typing by hand.
+   * a field ANAF has no value for is cleared. Optional: when ANAF is down the
+   * form is left as it is and the user keeps typing by hand.
    */
   async lookupAnaf(): Promise<void> {
     if (!this.canLookupAnaf) return;
@@ -307,9 +307,15 @@ export class AddClientComponent {
         company,
       );
 
-      if (patch.name !== undefined) this.clientForm.controls.name.setValue(patch.name);
-      if (patch.address !== undefined) this.clientForm.controls.address.setValue(patch.address);
-      if (patch.phone !== undefined) firstPhone.setValue(patch.phone);
+      const apply = (control: FormControl<string>, value: string | undefined) => {
+        if (value === undefined) return;
+        control.setValue(value);
+        // A field ANAF left empty shows its "required" error right away
+        if (!value) control.markAsTouched();
+      };
+      apply(this.clientForm.controls.name, patch.name);
+      apply(this.clientForm.controls.address, patch.address);
+      apply(firstPhone, patch.phone);
       if (patch.tva !== undefined) this.tva.set(patch.tva);
 
       const changed = Object.keys(patch).length > 0;
